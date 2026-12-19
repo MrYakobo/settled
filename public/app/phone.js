@@ -324,6 +324,7 @@ function Join({ view, send, onPresent }) {
   const [nick, setNick] = useState('');
   const [avatar, setAvatar] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [imgErr, setImgErr] = useState(null);
   const present = onPresent && html`<button className="present-btn" onClick=${onPresent}>${Icon.tv(22)}<span><b>Visa på tv:n i stället</b>Gör den här skärmen till quizets storbild</span></button>`;
   if (view.meta.state !== 'open') {
     return html`<div className="pad center-col"><h2>Formuläret är stängt</h2><p className="mute">Be någon som redan är med att öppna det igen.</p>${present}</div>`;
@@ -331,9 +332,13 @@ function Join({ view, send, onPresent }) {
   const pick = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    e.target.value = '';
     setBusy(true);
+    setImgErr(null);
     try {
       setAvatar(await pickImage(f, { max: 256, square: true, kind: 'avatar' }));
+    } catch (err) {
+      setImgErr(err.message || 'Bilden gick inte att ladda upp.');
     } finally {
       setBusy(false);
     }
@@ -350,6 +355,7 @@ function Join({ view, send, onPresent }) {
       ${avatar ? html`<img src=${avatar} alt="Din bild" />` : html`<span>${busy ? '...' : Icon.camera(30)}</span>`}
       <small>${avatar ? 'Byt bild' : 'Profilbild (valfri)'}</small>
     </label>
+    ${imgErr && html`<p className="img-err" role="alert">${imgErr}</p>`}
     <label className="field"><span>Smeknamn</span><input id="nick" value=${nick} onChange=${(e) => setNick(e.target.value)} maxLength="24" autoComplete="nickname" /></label>
     <button className="btn primary" type="submit" disabled=${!nick.trim() || busy}>Gå med</button>
     ${view.roster.length > 0 && html`<div className="who"><p className="mute small">Redan med</p><div className="avrow">${view.roster.map((p) => html`<${Avatar} key=${p.id} p=${p} size=${32} />`)}</div></div>`}
@@ -413,6 +419,8 @@ function Form({ view, send, storage, onDone, onCancel, onProgress }) {
   const [nameMode, setNameMode] = useState(() => storage.get('name_mode') || (me.answers.some((a) => a.show_in_story === 'anon') ? 'anon' : 'named'));
   const [step, setStep] = useState(() => Math.min(storage.get('step') || 0, qs.length));
   const [busy, setBusy] = useState(false);
+  const [imgErr, setImgErr] = useState(null);
+  useEffect(() => setImgErr(null), [step]);
   useEffect(() => storage.set('draft', draft), [draft]);
   useEffect(() => storage.set('step', step), [step]);
   useEffect(() => storage.set('name_mode', nameMode), [nameMode]);
@@ -475,12 +483,16 @@ function Form({ view, send, storage, onDone, onCancel, onProgress }) {
     </div>`;
   }
 
-  const pickImage = async (e) => {
+  const onPickImage = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    e.target.value = '';
     setBusy(true);
+    setImgErr(null);
     try {
       set({ value: await pickImage(f, { max: 1000, kind: 'answer' }) });
+    } catch (err) {
+      setImgErr(err.message || 'Bilden gick inte att ladda upp.');
     } finally {
       setBusy(false);
     }
@@ -495,9 +507,10 @@ function Form({ view, send, storage, onDone, onCancel, onProgress }) {
       ${q.type === 'number' && html`<${Scale} scale=${q.scale || scaleFrom(q.min ?? 0, q.max ?? 10)} plus=${q.plus} value=${value} onPick=${(v) => set({ value: value === v ? '' : v })} />${q.unit && html`<p className="mute small">${q.unit}</p>`}`}
       ${q.type === 'choice' && html`<div className="choices">${q.options.map((o) => html`<button key=${o} className=${'choice' + (value === o ? ' on' : '')} onClick=${() => set({ value: o })}>${o}</button>`)}</div>`}
       ${q.type === 'image' && html`<label className="imgpick">
-        <input type="file" accept="image/*" onChange=${pickImage} />
-        ${answered(value) ? html`<img src=${value} alt="Vald bild" />` : html`<span>${busy ? 'Laddar...' : html`${Icon.camera(28)}<br />Välj en bild`}</span>`}
+        <input type="file" accept="image/*" onChange=${onPickImage} />
+        ${busy ? html`<span>Laddar upp...</span>` : answered(value) ? html`<img src=${value} alt="Vald bild" />` : html`<span>${Icon.camera(28)}<br />Välj en bild</span>`}
       </label>`}
+      ${q.type === 'image' && imgErr && html`<p className="img-err" role="alert">${imgErr}</p>`}
       ${USAGE_TAG[q.usage] && html`<p className=${'note u-' + q.usage}>${USAGE_TAG[q.usage]}</p>`}
     </div>
     <div className="pad row sticky-foot">

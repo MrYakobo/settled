@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes fall{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(1100px) rotate(calc(var(--r) + 600deg))}}
 
 /* ---------- phone ---------- */
-.phone{--bg:#ff5a3c;--fg:#14121a;--pb:#14121a;--pf:#fff;height:100%;overflow-y:auto;overflow-x:hidden;background:var(--bg);color:var(--fg);position:relative;isolation:isolate;transition:background-color .45s,color .45s;-webkit-overflow-scrolling:touch}
+.phone{--bg:#ff5a3c;--fg:#14121a;--pb:#14121a;--pf:#fff;height:100%;overflow-y:auto;overflow-x:hidden;background:var(--bg);color:var(--fg);position:relative;isolation:isolate;transition:background-color .45s,color .45s}
 .phone.center,.center{display:grid;place-items:center;text-align:center}
 .pad{padding:16px 18px}
 .stack{display:grid;gap:12px}
@@ -598,3 +598,18 @@ code{font-size:13px;background:rgba(255,255,255,.5);padding:2px 6px;border-radiu
 .seg button b{font:900 16px/1.1 Archivo,sans-serif}
 .seg button small{font-size:12.5px;font-weight:600;opacity:.75}
 .seg button.on{background:#14121a;color:#fff;box-shadow:3px 3px 0 #c6f432;transform:translate(-1px,-1px)}
+
+/* Real phones: let the page itself scroll instead of a scroll box inside it. iOS Safari
+   sometimes skips painting parts of a nested scroll box (buttons and answers went invisible). */
+@media (max-width:979px){
+  html.app,html.app body,html.app #root{height:auto;min-height:100%}
+  html.app body{overflow:visible;overflow-x:hidden}
+  html.app .phonepage{height:auto;min-height:100dvh;max-width:none}
+  html.app .phonepage>.phone{height:auto;min-height:100dvh;overflow:visible}
+}
+.img-err{margin:0;padding:10px 12px;border-radius:12px;background:#14121a;color:#fff;font-size:14px;font-weight:600}
+@media (max-width:979px){
+  html.app .form{min-height:calc(100dvh - 72px)}
+  html.app .hero{min-height:calc(100dvh - 42px)}
+  html.app .phone.center{min-height:100dvh}
+}

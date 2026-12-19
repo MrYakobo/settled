@@ -73,38 +73,62 @@ export function newToken() {
 // ---------- images ----------
 
 /**
- * Resizes and re-encodes in the browser, which also strips EXIF.
- * Prototype: returns a data URL. Real app: return the blob and upload it to R2 through the Worker.
+ * Resizes and re-encodes to JPEG in the browser, which also strips EXIF and turns
+ * iPhone HEIC photos into plain JPEG. Returns a Blob.
  */
-export async function fileToImage(file, { max = 1000, square = false, quality = 0.82 } = {}) {
+async function decode(file) {
+  // createImageBitmap applies EXIF rotation and decodes HEIC in Safari. Fall back to <img>.
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {}
+  }
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = rej;
-      i.src = url;
-    });
-    let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
-    if (square) {
-      const m = Math.min(sw, sh);
-      sx = (sw - m) / 2;
-      sy = (sh - m) / 2;
-      sw = sh = m;
-    }
-    const scale = Math.min(1, max / Math.max(sw, sh));
-    const c = document.createElement('canvas');
-    c.width = Math.round(sw * scale);
-    c.height = Math.round(sh * scale);
-    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', quality);
+    const img = new Image();
+    img.src = url;
+    await (img.decode ? img.decode() : new Promise((res, rej) => { img.onload = res; img.onerror = rej; }));
+    return img;
+  } catch {
+    throw new Error('Bilden gick inte att öppna. Prova en annan bild eller ta en skärmdump av den.');
   } finally {
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 
-// Where images end up. Prototype: keep the data URL. Production: main.js swaps in an upload to R2.
-let imageStore = async (dataUrl) => dataUrl;
+export async function fileToImage(file, { max = 1000, square = false, quality = 0.82 } = {}) {
+  const img = await decode(file);
+  let sw = img.width || img.naturalWidth, sh = img.height || img.naturalHeight, sx = 0, sy = 0;
+  if (!sw || !sh) throw new Error('Bilden gick inte att öppna. Prova en annan bild.');
+  if (square) {
+    const m = Math.min(sw, sh);
+    sx = (sw - m) / 2;
+    sy = (sh - m) / 2;
+    sw = sh = m;
+  }
+  const scale = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * scale));
+  c.height = Math.max(1, Math.round(sh * scale));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; // transparent PNGs get a white background instead of black
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  img.close?.();
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
+  if (!blob) throw new Error('Bilden gick inte att göra om. Prova en annan bild.');
+  return blob;
+}
+
+const toDataUrl = (blob) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(r.result);
+  r.onerror = rej;
+  r.readAsDataURL(blob);
+});
+
+// Where images end up. Prototype: keep a data URL. Production: main.js swaps in an upload to R2.
+let imageStore = (blob) => toDataUrl(blob);
 export const setImageStore = (fn) => {
   imageStore = fn;
 };

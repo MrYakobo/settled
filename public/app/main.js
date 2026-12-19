@@ -17,10 +17,16 @@ const connect = ({ role, device_token }) =>
   new RoomSocket(`${wsBase}/ws/${id}?role=${role}` + (device_token ? `&device_token=${encodeURIComponent(device_token)}` : ''));
 
 // Images are resized in the browser (which strips EXIF), then uploaded to R2 through the Worker.
-setImageStore(async (dataUrl) => {
-  const blob = await (await fetch(dataUrl)).blob();
-  const r = await fetch(`/api/events/${id}/images`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
-  if (!r.ok) throw new Error('Kunde inte ladda upp bilden');
+setImageStore(async (blob) => {
+  let r;
+  try {
+    r = await fetch(`/api/events/${id}/images`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
+  } catch {
+    throw new Error('Ingen kontakt med servern. Kolla nätet och prova igen.');
+  }
+  if (r.status === 413) throw new Error('Bilden är för stor.');
+  if (r.status === 403) throw new Error('Formuläret är stängt, så det går inte att ladda upp bilder.');
+  if (!r.ok) throw new Error(`Kunde inte ladda upp bilden (fel ${r.status}).`);
   return (await r.json()).url;
 });
 
