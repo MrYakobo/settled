@@ -165,7 +165,7 @@ function Live({ view }) {
     </div>`;
   }
 
-  if (q.phase === 'podium') return html`<${Podium} q=${q} roster=${roster} />`;
+  if (q.phase === 'podium') return html`<${Podium} q=${q} roster=${roster} last=${view.meta.quiz_only} />`;
   return null;
 }
 
@@ -205,7 +205,7 @@ function Reveal({ r, roster }) {
   </div>`;
 }
 
-function Podium({ q, roster }) {
+function Podium({ q, roster, last }) {
   const top = q.ranking.slice(0, 3);
   const order = [top[1], top[0], top[2]].filter(Boolean);
   return html`<div className="s-podium">
@@ -223,7 +223,7 @@ function Podium({ q, roster }) {
         <span className="p-avs">${a.player_ids.map((id) => html`<${Avatar} key=${id} p=${byId(roster, id)} size=${34} />`)}</span>
         <span><b>${a.title}</b><small>${a.player_ids.map((id) => byId(roster, id)?.nickname).join(' och ')}${a.player_ids.length ? '. ' : ''}${a.desc}</small></span>
       </li>`)}</ul>
-      <p className="s-small">Tryck på nästa för att visa storyn.</p>
+      <p className="s-small">${last ? 'Tack för i år! Gott nytt år.' : 'Tryck på nästa för att visa storyn.'}</p>
     </div>
   </div>`;
 }

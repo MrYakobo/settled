@@ -40,8 +40,8 @@ export class MockRoom {
   }
 
   /** Like the "create event" endpoint in the Worker. */
-  create({ title, expected_players, questions }) {
-    this.state = createEvent({ id: randomId(), title, expected_players, questions, now: Date.now(), seed: Math.floor(Math.random() * 2 ** 31), rnd: Math.random });
+  create({ title, expected_players, questions, quiz_only }) {
+    this.state = createEvent({ id: randomId(), title, expected_players, questions, quiz_only, now: Date.now(), seed: Math.floor(Math.random() * 2 ** 31), rnd: Math.random });
     this.changed();
     return this.state.meta.id;
   }

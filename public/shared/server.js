@@ -60,8 +60,11 @@ function normalizeScale(scale) {
 }
 const snap = (scale, n) => scale.reduce((best, v) => (Math.abs(v - n) < Math.abs(best - n) ? v : best), scale[0]);
 
+const quizOnly = (q, on) => (on && q.usage === 'story' ? { ...q, usage: 'quiz' } : q);
+
 /** Called by the "create event" endpoint. */
-export function createEvent({ id, title, expected_players, questions, now, seed, rnd }) {
+export function createEvent({ id, title, expected_players, questions, quiz_only, now, seed, rnd }) {
+  const qo = !!quiz_only;
   return {
     meta: {
       id,
@@ -69,11 +72,12 @@ export function createEvent({ id, title, expected_players, questions, now, seed,
       state: 'open', // open | closed | live | done | deleted
       expected_players: Number(expected_players) || null,
       questions_locked: false,
+      quiz_only: qo, // no group Wrapped afterwards: every question is a quiz question and the podium is the end
       created_at: now,
       delete_at: now + 30 * DAY,
       seed,
     },
-    questions: questions.map((q, i) => normalizeQuestion(q, i, rnd)),
+    questions: questions.map((q, i) => quizOnly(normalizeQuestion(q, i, rnd), qo)),
     players: [],
     answers: [],
     rounds: [],
@@ -146,6 +150,7 @@ function advance(s, now) {
       go('question', q.question_ms);
       break;
     case 'podium':
+      if (s.meta.quiz_only) return; // the podium is the last screen
       s.meta.state = 'done';
       go('story', null);
       break;
@@ -181,7 +186,7 @@ export function handle(state, msg, ctx) {
       if (s.meta.questions_locked) return fail('Frågorna är låsta eftersom någon redan har skickat in.');
       if (msg.title != null) s.meta.title = String(msg.title).slice(0, 60) || s.meta.title;
       if (msg.expected_players !== undefined) s.meta.expected_players = Number(msg.expected_players) || null;
-      if (Array.isArray(msg.questions)) s.questions = msg.questions.map((q, i) => normalizeQuestion(q, i, ctx.rnd));
+      if (Array.isArray(msg.questions)) s.questions = msg.questions.map((q, i) => quizOnly(normalizeQuestion(q, i, ctx.rnd), s.meta.quiz_only));
       log('edit_questions');
       return done();
     }

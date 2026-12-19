@@ -43,6 +43,7 @@ export class EventRoom extends DurableObject {
         id: body.id,
         title: body.title,
         expected_players: body.expected_players,
+        quiz_only: body.quiz_only,
         questions,
         now: Date.now(),
         seed: crypto.getRandomValues(new Uint32Array(1))[0],

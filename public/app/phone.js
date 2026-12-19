@@ -51,7 +51,7 @@ export function PhoneApp({ connect, storage, onGone, onTone, onPresent }) {
     body = html`<${QuestionsPage} view=${view} send=${send} onDone=${() => setMode(null)} />`;
     tone = 'sun';
   } else if (st === 'open' && !me.submitted_at && mode !== 'sent' && !introSeen) {
-    body = html`<${Intro} total=${view.questions.length} onDone=${() => { storage.set('intro_seen', true); setIntroSeen(true); }} />`;
+    body = html`<${Intro} total=${view.questions.length} quizOnly=${view.meta.quiz_only} onDone=${() => { storage.set('intro_seen', true); setIntroSeen(true); }} />`;
     tone = 'blue';
     seed = 5;
   } else if (st === 'open' && (mode === 'form' || (!me.submitted_at && mode !== 'sent'))) {
@@ -138,6 +138,7 @@ export function Landing({ onCreate, template }) {
     <${QuestionEditor}
       initial=${{ title: new Date().getFullYear() + ' Settled', questions: template }}
       titleLabel="Vad ska det heta?"
+      modePicker=${true}
       saveLabel=${busy ? 'Skapar...' : 'Skapa länken'}
       onSave=${async (v) => {
         if (busy) return;
@@ -239,8 +240,9 @@ function QuestionsPage({ view, send, onDone }) {
 const TYPE_LABEL = { text: 'Fritext', number: 'Siffra', choice: 'Flerval', image: 'Bild' };
 const USAGE_LABEL = { quiz: 'Quiz', story: 'Bara Wrapped' };
 
-function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
+function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel', modePicker = false }) {
   const [title, setTitle] = useState(initial.title || '');
+  const [quizOnly, setQuizOnly] = useState(!!initial.quiz_only);
   const [list, setList] = useState(() => initial.questions.map((q, i) => ({ ...q, _k: q.id || 'k' + i })));
   const [open, setOpen] = useState(null);
   const upd = (i, patch) => setList((l) => l.map((q, j) => (j === i ? { ...q, ...patch } : q)));
@@ -253,27 +255,34 @@ function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
   });
   const save = () => onSave({
     title: title.trim() || 'Settled',
-    questions: list.filter((q) => q.text.trim()).map(({ _k, ...q }) => q),
+    quiz_only: quizOnly,
+    questions: list.filter((q) => q.text.trim()).map(({ _k, ...q }) => (quizOnly && q.usage === 'story' ? { ...q, usage: 'quiz' } : q)),
   });
 
   return html`<div className="editor">
     <div className="pad stack">
       <label className="field title-field"><span>${titleLabel}</span><input id="ev-title" value=${title} onChange=${(e) => setTitle(e.target.value)} /></label>
+      ${modePicker && html`<div className="field"><span>Vad ska ni köra?</span>
+        <div className="seg two" role="radiogroup">
+          <button type="button" role="radio" aria-checked=${!quizOnly} className=${!quizOnly ? 'on' : ''} onClick=${() => setQuizOnly(false)}><b>Quiz och Wrapped</b><small>Quiz på festen, sedan gängets Wrapped</small></button>
+          <button type="button" role="radio" aria-checked=${quizOnly} className=${quizOnly ? 'on' : ''} onClick=${() => setQuizOnly(true)}><b>Enbart quiz</b><small>Prispallen är slutet</small></button>
+        </div>
+      </div>`}
     </div>
     <div className="pad stack">
       <h3>${list.length} frågor</h3>
-      <p className="small">Tryck på en fråga för att ändra den. Varje fråga är en av två sorter:</p>
+      ${quizOnly ? html`<p className="small">Tryck på en fråga för att ändra den. Alla frågor kan bli rundor i quizet.</p>` : html`<p className="small">Tryck på en fråga för att ändra den. Varje fråga är en av två sorter:</p>
       <ul className="legend">
         <li><span className="chip u-quiz">Quiz</span><span>De andra får gissa vem som svarade vad på festen. Efteråt syns svaren i gängets Wrapped.</span></li>
         <li><span className="chip u-story">Bara Wrapped</span><span>Ingen gissar. Svaren visas bara i gängets Wrapped efteråt. Passar för mer personliga frågor.</span></li>
-      </ul>
+      </ul>`}
     </div>
     <ol className="qlist">
       ${list.map((q, i) => html`<li key=${q._k} className=${open === i ? 'open' : ''}>
         <button className="qhead" onClick=${() => setOpen(open === i ? null : i)} aria-expanded=${open === i}>
           <span className="qn">${i + 1}</span>
           <span className="qt">${q.text || 'Ny fråga'}</span>
-          <span className=${'chip u-' + q.usage}>${USAGE_LABEL[q.usage] || 'Privat'}</span>
+          ${!quizOnly && html`<span className=${'chip u-' + q.usage}>${USAGE_LABEL[q.usage] || 'Privat'}</span>`}
         </button>
         ${open === i && html`<div className="qbody">
           <label className="field"><span>Fråga</span><textarea id=${'qt-' + q._k} rows="2" value=${q.text} onChange=${(e) => upd(i, { text: e.target.value })}></textarea></label>
@@ -281,9 +290,9 @@ function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
             <label className="field"><span>Typ</span><select id=${'qtype-' + q._k} value=${q.type} onChange=${(e) => upd(i, { type: e.target.value })}>
               ${Object.entries(TYPE_LABEL).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}
             </select></label>
-            <label className="field"><span>Används i</span><select id=${'qusage-' + q._k} value=${q.usage} onChange=${(e) => upd(i, { usage: e.target.value })}>
+            ${!quizOnly && html`<label className="field"><span>Används i</span><select id=${'qusage-' + q._k} value=${q.usage} onChange=${(e) => upd(i, { usage: e.target.value })}>
               ${Object.entries(USAGE_LABEL).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}
-            </select></label>
+            </select></label>`}
           </div>
           ${q.type === 'choice' && html`<label className="field"><span>Alternativ, separerade med komma</span><input id=${'qopt-' + q._k} value=${(q.options || []).join(', ')} onChange=${(e) => upd(i, { options: e.target.value.split(',').map((x) => x.trim()) })} /></label>`}
           ${q.type === 'number' && html`
@@ -381,12 +390,12 @@ const Eye = ({ open }) => html`<svg viewBox="0 0 24 24" width="22" height="22" f
 </svg>`;
 
 /** Shown once, right after joining: what happens with the answers. */
-function Intro({ onDone, total }) {
+function Intro({ onDone, total, quizOnly }) {
   const steps = [
     ['Svara nu', `${total} frågor om ditt år. Ingen ser dina svar förrän på festen.`, 'triangle', '#ff5a3c'],
     ['Quiz på festen', 'Svaren blir frågor. Gissa vem som skrev vad. Snabbast vinner.', 'diamond', '#c6f432'],
     ['Gängets Wrapped', 'Efteråt blir allas svar en Wrapped som ni kan spara. Du väljer om ditt namn syns.', 'star', '#ff9ad5'],
-  ];
+  ].slice(0, quizOnly ? 2 : 3);
   return html`<div className="intro pad stack">
     <h1 className="big">Så funkar det</h1>
     <ol className="isteps">${steps.map(([h, t, sh, c], i) => html`<li key=${h} className="card" style=${{ animationDelay: i * 0.12 + 's' }}>
@@ -432,14 +441,14 @@ function Form({ view, send, storage, onDone, onCancel, onProgress }) {
         <h2 className="big">${me.submitted_at ? 'Spara ändringarna?' : 'Klart!'}</h2>
         <p>${count} av ${qs.length} frågor besvarade.</p>
       </div>
-      <section className="pad stack">
+      ${!view.meta.quiz_only && html`<section className="pad stack">
         <h3>Gängets Wrapped</h3>
         <p className="small">Efter quizet blir allas svar en Wrapped. Hur ska dina svar synas där?</p>
         <${NamePicker} me=${me} value=${nameMode} onPick=${setNameMode} />
-      </section>
+      </section>`}
       <section className="pad">
         <h3>Dina svar</h3>
-        <p className="small">Tryck på ett svar för att ändra det. Ögat döljer svaret i gängets Wrapped. Det kan ändå bli en quizfråga.</p>
+        <p className="small">Tryck på ett svar för att ändra det.${view.meta.quiz_only ? '' : ' Ögat döljer svaret i gängets Wrapped. Det kan ändå bli en quizfråga.'}</p>
       </section>
       <ol className="review card">
         ${qs.map((x, i) => {
@@ -451,7 +460,7 @@ function Form({ view, send, storage, onDone, onCancel, onProgress }) {
               <span className="mute small">${x.text}</span>
               <span>${v === DECLINE || !has ? html`<i className="mute">Inget svar</i>` : x.type === 'image' ? html`<img className="thumb" src=${v} alt="" />` : String(v)}</span>
             </button>
-            ${has && x.usage !== 'private' && html`<button className="eye" aria-pressed=${!hidden} aria-label=${hidden ? 'Visa i gängets Wrapped' : 'Dölj i gängets Wrapped'} onClick=${() => toggleHide(x.id)}><${Eye} open=${!hidden} /></button>`}
+            ${has && x.usage !== 'private' && !view.meta.quiz_only && html`<button className="eye" aria-pressed=${!hidden} aria-label=${hidden ? 'Visa i gängets Wrapped' : 'Dölj i gängets Wrapped'} onClick=${() => toggleHide(x.id)}><${Eye} open=${!hidden} /></button>`}
           </li>`;
         })}
       </ol>
@@ -716,6 +725,7 @@ function PlayerQuiz({ view, send }) {
         <h1 className="huge slam">${ordinal(mine?.place || 0)}</h1>
         <p>${mine?.score || 0} poäng</p>
       </div>
+      ${q.phase === 'podium' && view.meta.quiz_only && html`<p className="pad center small">Tack för i år! Gott nytt år.</p>`}
       ${q.phase === 'scores' && html`<div className="pad"><${NextBar} q=${q} left=${left} total=${TIMING.scores} /></div>`}
       ${myAwards.length > 0 && html`<div className="pad"><h3>Dina utmärkelser</h3>${myAwards.map((a) => html`<div key=${a.key} className="award mine"><b>${a.title}</b><span>${a.desc}</span></div>`)}</div>`}
       <ol className="standings pad">${q.ranking.slice(0, 8).map((x) => {
