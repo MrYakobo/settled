@@ -508,6 +508,18 @@ function CopyLink({ url }) {
   </div>`;
 }
 
+function RenameDialog({ title, onClose, onSave }) {
+  const [t, setT] = useState(title);
+  const ok = t.trim() && t.trim() !== title;
+  return html`<${Modal} title="Byt namn" onClose=${onClose}>
+    <form className="stack" onSubmit=${(e) => { e.preventDefault(); if (ok) onSave(t.trim()); }}>
+      <label className="field"><span>Vad ska det heta?</span><input autoFocus maxLength="60" value=${t} onChange=${(e) => setT(e.target.value)} /></label>
+      <p className="mute small">Alla ser det nya namnet direkt, även på tv:n.</p>
+      <div className="row"><button type="button" className="btn ghost" onClick=${onClose}>Avbryt</button><button className="btn primary" disabled=${!ok}>Spara</button></div>
+    </form>
+  <//>`;
+}
+
 function Status({ view, send, onEdit, onQuestions, onPresent }) {
   const [confirm, setConfirm] = useState(null);
   const st = view.meta.state;
@@ -531,6 +543,7 @@ function Status({ view, send, onEdit, onQuestions, onPresent }) {
       ${st === 'closed' && html`
         <button className="btn primary" onClick=${() => setConfirm('start')}>Starta quizet</button>
         <button className="btn ghost" onClick=${() => send({ type: 'control', action: 'reopen' })}>Öppna formuläret igen</button>`}
+      <button className="btn ghost rename-btn" onClick=${() => setConfirm('rename')}>${Icon.pencil()} Byt namn på eventet</button>
     </div>
 
     ${st === 'closed' && view.preview && html`<section className="pad">
@@ -572,6 +585,7 @@ function Status({ view, send, onEdit, onQuestions, onPresent }) {
       <p>${missing > 0 ? `${missing} av ${view.roster.length} har inte skickat in. De kan fortfarande gissa i quizet, men deras svar blir inga frågor.` : 'Alla har skickat in.'} Ingen kan gå med eller ändra efter det. Det går att öppna igen.</p>
       <div className="row"><button className="btn ghost" onClick=${() => setConfirm(null)}>Avbryt</button><button className="btn primary" onClick=${() => { send({ type: 'control', action: 'close' }); setConfirm(null); }}>Stäng</button></div>
     <//>`}
+    ${confirm === 'rename' && html`<${RenameDialog} title=${view.meta.title} onClose=${() => setConfirm(null)} onSave=${(t) => { send({ type: 'rename', title: t }); setConfirm(null); }} />`}
     ${confirm === 'start' && html`<${Modal} title="Starta quizet?" onClose=${() => setConfirm(null)}>
       <p>Alla mobiler går in i spelläge, och tv-skärmen visar första rundan.</p>
       <div className="row"><button className="btn ghost" onClick=${() => setConfirm(null)}>Avbryt</button><button className="btn primary" onClick=${() => { send({ type: 'control', action: 'start' }); setConfirm(null); }}>Starta</button></div>

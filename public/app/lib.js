@@ -175,6 +175,7 @@ export const fmtWhen = (t) => new Date(t).toLocaleString('sv-SE', { day: 'numeri
 export const fmtDate = (t) => new Date(t).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' });
 
 export const ACTION_TEXT = {
+  rename: 'bytte namn på eventet',
   join: 'gick med', submit: 'skickade in', edit_answers: 'ändrade sina svar', edit_questions: 'ändrade frågorna',
   close: 'stängde formuläret', reopen: 'öppnade formuläret igen', drop_round: 'tog bort en runda', start: 'startade quizet',
 };
@@ -242,6 +243,7 @@ export function Confetti({ n = 40 }) {
   return html`<div className="confetti" aria-hidden="true">${pieces.map((p, i) => html`<i key=${i} style=${{ left: p.l + '%', background: p.c, width: p.s + 'px', height: p.s * 1.5 + 'px', animationDelay: p.d + 's', animationDuration: p.t + 's', '--r': p.r + 'deg' }}></i>`)}</div>`;
 }
 
+Icon.pencil = (s = 18) => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13 7l4 4" /></svg>`;
 Icon.tv = (s = 20) => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>`;
 Icon.soundOn = (s = 20) => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" /></svg>`;
 Icon.soundOff = (s = 20) => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M17 9l5 6M22 9l-5 6" /></svg>`;

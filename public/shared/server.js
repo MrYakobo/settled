@@ -186,6 +186,16 @@ export function handle(state, msg, ctx) {
       return done();
     }
 
+    case 'rename': {
+      if (!me) return fail('Gå med först.');
+      if (s.meta.state !== 'open' && s.meta.state !== 'closed') return fail('Quizet har redan börjat.');
+      const title = String(msg.title || '').trim().slice(0, 60);
+      if (!title) return fail('Namnet kan inte vara tomt.');
+      s.meta.title = title;
+      log('rename');
+      return done();
+    }
+
     case 'join': {
       const nick = String(msg.nickname || '').trim().slice(0, 24);
       if (!nick) return fail('Skriv ett smeknamn.');
