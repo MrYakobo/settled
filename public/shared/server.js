@@ -265,7 +265,7 @@ export function handle(state, msg, ctx) {
           return done();
         }
         case 'delete':
-          if (String(msg.confirm_title || '').trim() !== s.meta.title) return fail('Titeln stämmer inte.');
+          if (String(msg.confirm_title || '').trim().toLowerCase() !== s.meta.title.trim().toLowerCase()) return fail('Titeln stämmer inte.');
           return { state: wipe(s), alarm: null, deleted: true };
         default:
           return fail('Okänt kommando.');

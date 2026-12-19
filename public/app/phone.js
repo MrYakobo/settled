@@ -109,7 +109,7 @@ function DeleteDialog({ title, send, onClose }) {
       <input id="delete-title" value=${t} onChange=${(e) => setT(e.target.value)} autoComplete="off" />
     </label>
     <div className="row"><button className="btn ghost" onClick=${onClose}>Avbryt</button>
-      <button className="btn danger" disabled=${t.trim() !== title} onClick=${() => send({ type: 'control', action: 'delete', confirm_title: t.trim() })}>Radera</button></div>
+      <button className="btn danger" disabled=${t.trim().toLowerCase() !== title.trim().toLowerCase()} onClick=${() => send({ type: 'control', action: 'delete', confirm_title: t.trim() })}>Radera</button></div>
   <//>`;
 }
 
@@ -119,19 +119,17 @@ export function Landing({ onCreate, template }) {
   const [step, setStep] = useState('hero');
   const [busy, setBusy] = useState(false);
   if (step === 'hero') {
-    const steps = [['Alla svarar', 'triangle', '#c6f432'], ['Quiz på festen', 'diamond', '#ff9ad5'], ['Gängets Wrapped', 'star', '#ffd23f']];
     return html`<div className="phone" style=${toneStyle('coral')}>
       <${Deco} seed=${1} />
       <div className="hero">
         <p className="hero-kick">${new Date().getFullYear()} Settled</p>
-        <h1 className="hero-title">Ert år.<br />Som ett quiz.</h1>
+        <h1 className="hero-title"><span className="hw">Ert år.</span><span className="hw">Som ett <em>quiz.</em></span></h1>
         <p className="hero-sub">Alla svarar på frågor om sitt år. På festen blir svaren ett quiz på allas mobiler, och efteråt får ni gängets egen Wrapped.</p>
-        <ol className="hero-steps">${steps.map(([t, sh, c], i) => html`<li key=${t} style=${{ animationDelay: 0.3 + i * 0.12 + 's' }}>
-          <span style=${{ background: c }}><${Shape} kind=${sh} size=${20} fill="#14121a" /></span>${t}
-        </li>`)}</ol>
+        <${HeroDemo} />
         <button className="btn primary hero-cta" onClick=${() => setStep('setup')}>Skapa en länk</button>
         <p className="hero-fine">Gratis. Inga konton. Allt raderas efter 30 dagar.</p>
       </div>
+      <div className="hero-ticker" aria-hidden="true"><div className="track">${[...HERO_SAMPLES, ...HERO_SAMPLES].map(([q, a], i) => html`<span key=${i}><i>${q}</i>${a}</span>`)}</div></div>
     </div>`;
   }
   return html`<div className="phone" style=${toneStyle('sun')}>
@@ -151,6 +149,51 @@ export function Landing({ onCreate, template }) {
         }
       }}
     />
+  </div>`;
+}
+
+const HERO_SAMPLES = [
+  ['Årets sämsta köp', 'En smartklocka som bara visar fel tid'],
+  ['Din största red flag', 'Svarar på sms tre dagar senare'],
+  ['Ditt år på tre ord', 'Kaos, kaffe, karriär'],
+  ['Ge oss en hot take', 'Fredagsmys är överskattat'],
+  ['Årets mest pinsamma', 'Vinkade tillbaka till fel person'],
+  ['Om ditt år var en film', 'Kärlek på X2000'],
+];
+
+const DEMO_STEPS = [['Alla svarar', 'triangle', '#c6f432'], ['Quiz på festen', 'diamond', '#ff9ad5'], ['Gängets Wrapped', 'star', '#ffd23f']];
+const DEMO_PEOPLE = [['E', '#ffd23f'], ['S', '#2b4bff'], ['M', '#00c2a8'], ['L', '#ff9ad5']];
+
+/** A tiny looping preview of the three steps, so you know what you are signing up for. */
+function HeroDemo() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => (x + 1) % 3), 3600);
+    return () => clearInterval(t);
+  }, []);
+  return html`<div className="demo-wrap">
+    <ol className="hero-steps">${DEMO_STEPS.map(([t, sh, c], k) => html`<li key=${t} className=${k === i ? 'on' : ''}>
+      <button onClick=${() => setI(k)}><span style=${{ background: c }}><${Shape} kind=${sh} size=${18} fill="#14121a" /></span>${t}</button>
+    </li>`)}</ol>
+    <div className="demo" key=${i} aria-hidden="true">
+      ${i === 0 && html`<div className="dm dm-q">
+        <small>Fråga 2 av 15</small>
+        <b>Årets sämsta köp?</b>
+        <div className="dm-input"><span className="typed">En soffa jag inte mätte</span><i className="caret"></i></div>
+      </div>`}
+      ${i === 1 && html`<div className="dm dm-quiz">
+        <small>Vem skrev det här?</small>
+        <b>"En soffa jag inte mätte"</b>
+        <div className="dm-timer"><i></i></div>
+        <div className="dm-tiles">${DEMO_PEOPLE.map(([n, c], k) => html`<span key=${n} className=${k === 1 ? 'pick' : ''} style=${{ background: c, color: c === '#2b4bff' ? '#fff' : '#14121a' }}>${n}</span>`)}</div>
+        <span className="dm-points">+100</span>
+      </div>`}
+      ${i === 2 && html`<div className="dm dm-wrap">
+        <small>Gängets Wrapped</small>
+        <b>Flest dejter i år</b>
+        ${[['S', 92, '#2b4bff'], ['T', 78, '#ff5a3c'], ['L', 55, '#ff9ad5']].map(([n, w, c], k) => html`<div key=${n} className="dm-bar"><span style=${{ background: c, color: c === '#2b4bff' ? '#fff' : '#14121a' }}>${n}</span><i style=${{ '--w': w + '%', animationDelay: 0.2 + k * 0.15 + 's' }}></i></div>`)}
+      </div>`}
+    </div>
   </div>`;
 }
 
