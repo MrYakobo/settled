@@ -237,7 +237,7 @@ function QuestionsPage({ view, send, onDone }) {
 }
 
 const TYPE_LABEL = { text: 'Fritext', number: 'Siffra', choice: 'Flerval', image: 'Bild' };
-const USAGE_LABEL = { quiz: 'Quiz', story: 'Bara Wrapped', private: 'Privat' };
+const USAGE_LABEL = { quiz: 'Quiz', story: 'Bara Wrapped' };
 
 function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
   const [title, setTitle] = useState(initial.title || '');
@@ -260,13 +260,20 @@ function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
     <div className="pad stack">
       <label className="field title-field"><span>${titleLabel}</span><input id="ev-title" value=${title} onChange=${(e) => setTitle(e.target.value)} /></label>
     </div>
-    <div className="pad"><h3>${list.length} frågor</h3><p className="mute small">Tryck på en fråga för att ändra den. Quiz-frågor kan bli rundor och syns i gängets Wrapped. Bara Wrapped blir ingen quizfråga. Privat ser bara den som svarar.</p></div>
+    <div className="pad stack">
+      <h3>${list.length} frågor</h3>
+      <p className="small">Tryck på en fråga för att ändra den. Varje fråga är en av två sorter:</p>
+      <ul className="legend">
+        <li><span className="chip u-quiz">Quiz</span><span>De andra får gissa vem som svarade vad på festen. Efteråt syns svaren i gängets Wrapped.</span></li>
+        <li><span className="chip u-story">Bara Wrapped</span><span>Ingen gissar. Svaren visas bara i gängets Wrapped efteråt. Passar för mer personliga frågor.</span></li>
+      </ul>
+    </div>
     <ol className="qlist">
       ${list.map((q, i) => html`<li key=${q._k} className=${open === i ? 'open' : ''}>
         <button className="qhead" onClick=${() => setOpen(open === i ? null : i)} aria-expanded=${open === i}>
           <span className="qn">${i + 1}</span>
           <span className="qt">${q.text || 'Ny fråga'}</span>
-          <span className=${'chip u-' + q.usage}>${USAGE_LABEL[q.usage]}</span>
+          <span className=${'chip u-' + q.usage}>${USAGE_LABEL[q.usage] || 'Privat'}</span>
         </button>
         ${open === i && html`<div className="qbody">
           <label className="field"><span>Fråga</span><textarea id=${'qt-' + q._k} rows="2" value=${q.text} onChange=${(e) => upd(i, { text: e.target.value })}></textarea></label>
