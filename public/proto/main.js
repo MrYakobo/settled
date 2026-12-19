@@ -129,7 +129,7 @@ function Proto() {
       <section className="pane-phone">
         <div className="frame">
           ${s
-            ? html`<${PhoneApp} key=${sel + ':' + gen} connect=${connect} storage=${storageFor(sel)} onGone=${reset} />`
+            ? html`<${PhoneApp} key=${sel + ':' + gen} connect=${connect} storage=${storageFor(sel)} onGone=${reset} onPresent=${() => setPane('tv')} />`
             : sel === 'me'
               ? html`<${Landing} template=${TEMPLATE_QUESTIONS} onCreate=${create} />`
               : html`<div className="phone center pad"><p className="mute">Ingen länk ännu. Skapa eventet på Din mobil först.</p></div>`}

@@ -63,7 +63,7 @@ function App() {
     return html`<div className="tvpage"><div className="tv full"><${ScreenApp} connect=${connect} link=${location.origin + '/e/' + id} onGone=${toStart} /></div></div>`;
   }
   if (kind === 'e' && id) {
-    return html`<${Page} tone=${tone}><${PhoneApp} connect=${connect} storage=${storage} onGone=${toStart} onTone=${setTone} /><//>`;
+    return html`<${Page} tone=${tone}><${PhoneApp} connect=${connect} storage=${storage} onGone=${toStart} onTone=${setTone} onPresent=${() => (location.href = `/e/${id}/screen`)} /><//>`;
   }
   return html`<${Page} tone="coral"><${Landing} template=${TEMPLATE_QUESTIONS} onCreate=${create} /><//>`;
 }

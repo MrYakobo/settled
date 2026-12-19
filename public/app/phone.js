@@ -10,7 +10,7 @@ const ordinal = (n) => n + ((n % 10 === 1 || n % 10 === 2) && n % 100 !== 11 && 
 
 // ===================================================================== app shell
 
-export function PhoneApp({ connect, storage, onGone, onTone }) {
+export function PhoneApp({ connect, storage, onGone, onTone, onPresent }) {
   const [token, setToken] = useState(() => {
     let t = storage.get('device_token');
     if (!t) {
@@ -46,7 +46,7 @@ export function PhoneApp({ connect, storage, onGone, onTone }) {
   let body;
   let tone = 'coral';
   let seed = 0;
-  if (!me) body = html`<${Join} view=${view} send=${send} />`;
+  if (!me) body = html`<${Join} view=${view} send=${send} onPresent=${onPresent} />`;
   else if (mode === 'questions' && st === 'open' && !view.meta.questions_locked) {
     body = html`<${QuestionsPage} view=${view} send=${send} onDone=${() => setMode(null)} />`;
     tone = 'sun';
@@ -59,7 +59,7 @@ export function PhoneApp({ connect, storage, onGone, onTone }) {
     tone = progress?.tone || 'coral';
     seed = progress?.seed || 0;
   } else if (st === 'open' || st === 'closed') {
-    body = html`<${Status} view=${view} send=${send} onEdit=${() => setMode('form')} onQuestions=${() => setMode('questions')} />`;
+    body = html`<${Status} view=${view} send=${send} onPresent=${onPresent} onEdit=${() => setMode('form')} onQuestions=${() => setMode('questions')} />`;
     tone = st === 'open' ? 'lime' : 'sun';
     seed = 3;
   } else if (st === 'live') {
@@ -311,12 +311,13 @@ function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
 
 // ===================================================================== join
 
-function Join({ view, send }) {
+function Join({ view, send, onPresent }) {
   const [nick, setNick] = useState('');
   const [avatar, setAvatar] = useState(null);
   const [busy, setBusy] = useState(false);
+  const present = onPresent && html`<button className="present-btn" onClick=${onPresent}>${Icon.tv(22)}<span><b>Visa på tv:n i stället</b>Gör den här skärmen till quizets storbild</span></button>`;
   if (view.meta.state !== 'open') {
-    return html`<div className="pad center-col"><h2>Formuläret är stängt</h2><p className="mute">Be någon som redan är med att öppna det igen.</p></div>`;
+    return html`<div className="pad center-col"><h2>Formuläret är stängt</h2><p className="mute">Be någon som redan är med att öppna det igen.</p>${present}</div>`;
   }
   const pick = async (e) => {
     const f = e.target.files?.[0];
@@ -343,6 +344,7 @@ function Join({ view, send }) {
     <label className="field"><span>Smeknamn</span><input id="nick" value=${nick} onChange=${(e) => setNick(e.target.value)} maxLength="24" autoComplete="nickname" /></label>
     <button className="btn primary" type="submit" disabled=${!nick.trim() || busy}>Gå med</button>
     ${view.roster.length > 0 && html`<div className="who"><p className="mute small">Redan med</p><div className="avrow">${view.roster.map((p) => html`<${Avatar} key=${p.id} p=${p} size=${32} />`)}</div></div>`}
+    ${present}
   </form>`;
 }
 
@@ -506,7 +508,7 @@ function CopyLink({ url }) {
   </div>`;
 }
 
-function Status({ view, send, onEdit, onQuestions }) {
+function Status({ view, send, onEdit, onQuestions, onPresent }) {
   const [confirm, setConfirm] = useState(null);
   const st = view.meta.state;
   const done = view.roster.filter((p) => p.submitted).length;
@@ -558,6 +560,7 @@ function Status({ view, send, onEdit, onQuestions }) {
       <h3>Tv-skärmen</h3>
       <p className="small">Öppna länken nedan på tv:n eller en dator. Skärmen visar quizet och har knappar för paus och nästa runda.</p>
       <${CopyLink} url=${screenUrl(view.meta.id)} />
+      ${onPresent && html`<button className="btn ghost small present-here" onClick=${onPresent}>${Icon.tv(18)} Visa tv-skärmen på den här enheten</button>`}
     </section>
 
     <section className="pad">
