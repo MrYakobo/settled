@@ -4,9 +4,9 @@
 //   /e/{id}/screen  the TV
 // The prototype (prototyp.html) uses proto/main.js instead, with a mock room and bots.
 
-import { html, createStorage, setImageStore } from './lib.js';
-import { PhoneApp, Landing } from './phone.js';
-import { ScreenApp } from './screen.js';
+import { html, useState, createStorage, setImageStore, TONES, Shape } from './lib.js';
+import { PhoneApp, Landing, Gone } from './phone.js';
+import { ScreenApp, QR } from './screen.js';
 import { RoomSocket } from './socket.js';
 import { TEMPLATE_QUESTIONS } from '../shared/template.js';
 
@@ -31,14 +31,41 @@ async function create(opts) {
   location.href = `/e/${newId}`;
 }
 
+const toStart = () => (location.href = '/');
+
+/**
+ * On a phone this is just the app. On a computer the app sits in the middle like a phone,
+ * the page takes the color of the current screen, and the sides get a poster and a QR code
+ * to continue on the phone.
+ */
+function Page({ tone, children }) {
+  const [bg, fg] = TONES[tone] || TONES.coral;
+  const words = ['Svara.', 'Gissa.', 'Minns.'];
+  return html`<div className="phonepage" style=${{ '--page-bg': bg, '--page-fg': fg }}>
+    <aside className="pp-side pp-left" aria-hidden="true">
+      <div className="pp-shapes">${['triangle', 'circle', 'star', 'diamond'].map((k, i) => html`<span key=${k} className=${'pps s' + i}><${Shape} kind=${k} size=${160} /></span>`)}</div>
+      <p className="pp-brand">${new Date().getFullYear()} Settled</p>
+      <h1 className="pp-poster">${words.map((w, i) => html`<span key=${i} style=${{ animationDelay: i * 0.08 + 's' }}>${w}</span>`)}</h1>
+    </aside>
+    ${children}
+    <aside className="pp-side pp-right">
+      <div className="pp-qr">
+        <${QR} text=${location.href} />
+        <p><b>Bättre på mobilen</b>Skanna för att fortsätta där.</p>
+      </div>
+    </aside>
+  </div>`;
+}
+
 function App() {
+  const [tone, setTone] = useState('coral');
   if (kind === 'e' && id && sub === 'screen') {
-    return html`<div className="tvpage"><div className="tv full"><${ScreenApp} connect=${connect} link=${location.origin + '/e/' + id} /></div></div>`;
+    return html`<div className="tvpage"><div className="tv full"><${ScreenApp} connect=${connect} link=${location.origin + '/e/' + id} onGone=${toStart} /></div></div>`;
   }
   if (kind === 'e' && id) {
-    return html`<div className="phonepage"><${PhoneApp} connect=${connect} storage=${storage} /></div>`;
+    return html`<${Page} tone=${tone}><${PhoneApp} connect=${connect} storage=${storage} onGone=${toStart} onTone=${setTone} /><//>`;
   }
-  return html`<div className="phonepage"><${Landing} template=${TEMPLATE_QUESTIONS} onCreate=${create} /></div>`;
+  return html`<${Page} tone="coral"><${Landing} template=${TEMPLATE_QUESTIONS} onCreate=${create} /><//>`;
 }
 
 const storage = createStorage('settled:' + (id || 'home') + ':');
@@ -48,6 +75,6 @@ const root = window.ReactDOM.createRoot(document.getElementById('root'));
 if (kind === 'e' && id) {
   fetch(`/api/events/${id}`)
     .then((r) => r.json())
-    .then((s) => root.render(s.exists ? html`<${App} />` : html`<div className="phonepage"><div className="phone"><div className="center-col"><h2 className="big">Länken fungerar inte</h2><p>Eventet finns inte, eller så har det raderats.</p><a className="btn primary linkbtn" href="/">Skapa ett nytt</a></div></div></div>`))
+    .then((s) => root.render(s.exists ? html`<${App} />` : html`<${Page} tone="ink"><${Gone} onGone=${toStart} /><//>`))
     .catch(() => root.render(html`<${App} />`));
 } else root.render(html`<${App} />`);

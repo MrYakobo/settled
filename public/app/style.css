@@ -495,3 +495,45 @@ code{font-size:13px;background:rgba(255,255,255,.5);padding:2px 6px;border-radiu
 .tvpage{height:100%;display:grid;place-items:center;background:#14121a}
 .tv.full{width:min(100vw,calc(100vh * 16 / 9));border:0;border-radius:0}
 .linkbtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px}
+
+/* ---------- start page ---------- */
+.hero{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:32px 22px max(28px,env(safe-area-inset-bottom))}
+.hero-kick{margin:0;font:900 16px Archivo,sans-serif;font-stretch:115%;letter-spacing:.01em}
+.hero-title{font-size:clamp(54px,16vw,76px);line-height:.9;font-stretch:120%;animation:boing .7s cubic-bezier(.3,1.6,.5,1) both}
+.hero-sub{margin:0;font-size:18px;font-weight:600;max-width:30ch}
+.hero-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.hero-steps li{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#14121a;border:3px solid #14121a;border-radius:99px;padding:6px 14px 6px 6px;font:800 15px Archivo,sans-serif;box-shadow:3px 3px 0 #14121a;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.hero-steps li>span{width:30px;height:30px;border-radius:50%;border:2px solid #14121a;display:grid;place-items:center}
+.hero-cta{min-height:68px;font-size:22px;margin-top:6px;animation:pop .5s .6s cubic-bezier(.3,1.6,.5,1) both}
+.hero-fine{margin:0;font-size:14px;font-weight:600;opacity:.8}
+.title-field span{font:900 26px Archivo,sans-serif;font-stretch:112%}
+.title-field input{font-size:22px;font-weight:800;box-shadow:4px 4px 0 #14121a}
+
+/* ---------- deleted ---------- */
+.gone{gap:12px;min-height:100%}
+.gone p{margin:0}
+.gone-bar{width:min(260px,80%);height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.gone-bar i{display:block;height:100%;background:#c6f432;border-radius:99px;transition:width 1s linear}
+.scr .gone .gone-bar{height:1cqw;width:30cqw}
+.scr .gone .btn{font-size:clamp(14px,1.6cqw,22px)}
+
+/* ---------- computer: the app as a phone in the middle of a poster ---------- */
+.pp-side{display:none}
+@media (min-width:980px){
+  .phonepage{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,430px) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;padding:28px clamp(24px,4vw,64px);background:var(--page-bg,#ff5a3c);color:var(--page-fg,#14121a);transition:background-color .5s,color .5s;position:relative;overflow:hidden;isolation:isolate}
+  .phonepage>.phone{height:min(860px,calc(100vh - 56px));border:4px solid #14121a;border-radius:34px;box-shadow:14px 14px 0 #14121a;position:relative;z-index:1}
+  .pp-side{display:flex;flex-direction:column;justify-content:center;height:100%;min-width:0}
+  .pp-left{position:static}
+  .pp-shapes{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.14;color:currentColor}
+  .pps{position:absolute;animation:drift 16s ease-in-out infinite alternate}
+  .pps.s0{left:4%;top:8%}.pps.s1{left:18%;bottom:6%;animation-delay:-5s}.pps.s2{right:6%;top:12%;animation-delay:-9s}.pps.s3{right:14%;bottom:10%;animation-delay:-3s}
+  .pps svg{width:clamp(120px,14vw,240px);height:auto}
+  .pp-brand{margin:0 0 12px;font:900 18px Archivo,sans-serif;font-stretch:115%}
+  .pp-poster{font-size:clamp(56px,7.4vw,124px);line-height:.88;font-stretch:122%;display:flex;flex-direction:column}
+  .pp-poster span{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+  .pp-right{align-items:flex-start}
+  .pp-qr{display:flex;flex-direction:column;gap:14px;max-width:240px}
+  .pp-qr .qr{width:170px;height:170px;padding:8px;border:4px solid #14121a;border-radius:16px;box-shadow:8px 8px 0 #14121a;background:#fff;transform:rotate(3deg)}
+  .pp-qr p{margin:0;font-size:16px;font-weight:600}
+  .pp-qr b{display:block;font:900 22px Archivo,sans-serif;font-stretch:112%;margin-bottom:2px}
+}

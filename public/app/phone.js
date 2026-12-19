@@ -10,7 +10,7 @@ const ordinal = (n) => n + ((n % 10 === 1 || n % 10 === 2) && n % 100 !== 11 && 
 
 // ===================================================================== app shell
 
-export function PhoneApp({ connect, storage }) {
+export function PhoneApp({ connect, storage, onGone, onTone }) {
   const [token, setToken] = useState(() => {
     let t = storage.get('device_token');
     if (!t) {
@@ -38,7 +38,7 @@ export function PhoneApp({ connect, storage }) {
   };
 
   if (!view) return html`<div className="phone center"><p className="mute">Ansluter...</p></div>`;
-  if (view.deleted) return html`<div className="phone center pad"><h2>Eventet är raderat</h2><p className="mute">All data är borttagen, även bilderna.</p></div>`;
+  if (view.deleted) return html`<${Gone} onGone=${onGone} />`;
   if (view.missing) return html`<div className="phone center pad"><h2>Länken fungerar inte</h2><p className="mute">Eventet finns inte, eller så har det raderats.</p></div>`;
 
   const st = view.meta.state;
@@ -69,6 +69,7 @@ export function PhoneApp({ connect, storage }) {
   } else body = html`<${Story} story=${view.story} me=${view.me} />`;
 
   return html`<div className="phone" style=${toneStyle(tone)}>
+    <${ToneReporter} tone=${st === 'done' ? 'ink' : tone} onTone=${onTone} />
     ${st !== 'done' && html`<${Deco} seed=${seed} />`}
     ${st !== 'done' && html`<header className="bar">
       <div className="barrow">
@@ -95,6 +96,11 @@ export function PhoneApp({ connect, storage }) {
   </div>`;
 }
 
+function ToneReporter({ tone, onTone }) {
+  useEffect(() => onTone?.(tone), [tone]);
+  return null;
+}
+
 function DeleteDialog({ title, send, onClose }) {
   const [t, setT] = useState('');
   return html`<${Modal} title="Radera eventet" onClose=${onClose}>
@@ -110,18 +116,65 @@ function DeleteDialog({ title, send, onClose }) {
 // ===================================================================== create (landing page "/")
 
 export function Landing({ onCreate, template }) {
-  return html`<div className="phone" style=${toneStyle('coral')}>
-    <${Deco} seed=${1} />
-    <header className="bar"><div className="barrow"><b>Settled</b></div></header>
-    <div className="pad">
-      <h1 className="big">Ert år, som ett quiz.</h1>
-      <p>Alla svarar på frågor om sitt år i förväg. På festen blir svaren ett quiz på allas mobiler.</p>
-    </div>
+  const [step, setStep] = useState('hero');
+  const [busy, setBusy] = useState(false);
+  if (step === 'hero') {
+    const steps = [['Alla svarar', 'triangle', '#c6f432'], ['Quiz på festen', 'diamond', '#ff9ad5'], ['Gängets Wrapped', 'star', '#ffd23f']];
+    return html`<div className="phone" style=${toneStyle('coral')}>
+      <${Deco} seed=${1} />
+      <div className="hero">
+        <p className="hero-kick">${new Date().getFullYear()} Settled</p>
+        <h1 className="hero-title">Ert år.<br />Som ett quiz.</h1>
+        <p className="hero-sub">Alla svarar på frågor om sitt år. På festen blir svaren ett quiz på allas mobiler, och efteråt får ni gängets egen Wrapped.</p>
+        <ol className="hero-steps">${steps.map(([t, sh, c], i) => html`<li key=${t} style=${{ animationDelay: 0.3 + i * 0.12 + 's' }}>
+          <span style=${{ background: c }}><${Shape} kind=${sh} size=${20} fill="#14121a" /></span>${t}
+        </li>`)}</ol>
+        <button className="btn primary hero-cta" onClick=${() => setStep('setup')}>Skapa en länk</button>
+        <p className="hero-fine">Gratis. Inga konton. Allt raderas efter 30 dagar.</p>
+      </div>
+    </div>`;
+  }
+  return html`<div className="phone" style=${toneStyle('sun')}>
+    <${Deco} seed=${4} />
+    <div className="pad"><button className="link" onClick=${() => setStep('hero')}>${Icon.back()} Tillbaka</button></div>
     <${QuestionEditor}
-      initial=${{ title: new Date().getFullYear() + ' Settled', expected_players: 8, questions: template }}
-      saveLabel="Skapa event"
-      onSave=${onCreate}
+      initial=${{ title: new Date().getFullYear() + ' Settled', questions: template }}
+      titleLabel="Vad ska det heta?"
+      saveLabel=${busy ? 'Skapar...' : 'Skapa länken'}
+      onSave=${async (v) => {
+        if (busy) return;
+        setBusy(true);
+        try {
+          await onCreate(v);
+        } finally {
+          setBusy(false);
+        }
+      }}
     />
+  </div>`;
+}
+
+/** Shown when an event is gone. Counts down, then goes back to the start page. */
+export function Gone({ onGone, seconds = 8, tv = false }) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    if (!onGone) return;
+    const t = setInterval(() => setLeft((x) => x - 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (onGone && left <= 0) onGone();
+  }, [left]);
+  return html`<div className=${tv ? 'scr center' : 'phone'} style=${tv ? null : toneStyle('ink')}>
+    ${!tv && html`<${Deco} seed=${2} />`}
+    <div className="center-col gone">
+      <h2 className=${tv ? 's-title' : 'big'}>Eventet är raderat</h2>
+      <p>All data är borttagen, även bilderna.</p>
+      ${onGone && html`
+        <div className="gone-bar"><i style=${{ width: (Math.max(0, left) / seconds) * 100 + '%' }}></i></div>
+        <p className="small">Tillbaka till start om ${Math.max(0, left)} s</p>
+        <button className="btn primary" onClick=${onGone}>Till start nu</button>`}
+    </div>
   </div>`;
 }
 
@@ -130,7 +183,7 @@ function QuestionsPage({ view, send, onDone }) {
     <div className="pad"><button className="link" onClick=${onDone}>${Icon.back()} Tillbaka</button><h2>Redigera frågorna</h2>
     <p className="mute">Går att ändra tills någon skickar in sina svar.</p></div>
     <${QuestionEditor}
-      initial=${{ title: view.meta.title, expected_players: view.meta.expected_players, questions: view.questions }}
+      initial=${{ title: view.meta.title, questions: view.questions }}
       saveLabel="Spara frågorna"
       onSave=${(v) => {
         send({ type: 'edit_questions', ...v });
@@ -143,9 +196,8 @@ function QuestionsPage({ view, send, onDone }) {
 const TYPE_LABEL = { text: 'Fritext', number: 'Siffra', choice: 'Flerval', image: 'Bild' };
 const USAGE_LABEL = { quiz: 'Quiz', story: 'Bara Wrapped', private: 'Privat' };
 
-function QuestionEditor({ initial, saveLabel, onSave }) {
+function QuestionEditor({ initial, saveLabel, onSave, titleLabel = 'Titel' }) {
   const [title, setTitle] = useState(initial.title || '');
-  const [expected, setExpected] = useState(initial.expected_players || '');
   const [list, setList] = useState(() => initial.questions.map((q, i) => ({ ...q, _k: q.id || 'k' + i })));
   const [open, setOpen] = useState(null);
   const upd = (i, patch) => setList((l) => l.map((q, j) => (j === i ? { ...q, ...patch } : q)));
@@ -158,14 +210,12 @@ function QuestionEditor({ initial, saveLabel, onSave }) {
   });
   const save = () => onSave({
     title: title.trim() || 'Settled',
-    expected_players: Number(expected) || null,
     questions: list.filter((q) => q.text.trim()).map(({ _k, ...q }) => q),
   });
 
   return html`<div className="editor">
     <div className="pad stack">
-      <label className="field"><span>Titel</span><input id="ev-title" value=${title} onChange=${(e) => setTitle(e.target.value)} /></label>
-      <label className="field"><span>Hur många väntar ni er?</span><input id="ev-expected" type="number" inputMode="numeric" min="1" value=${expected} onChange=${(e) => setExpected(e.target.value)} /></label>
+      <label className="field title-field"><span>${titleLabel}</span><input id="ev-title" value=${title} onChange=${(e) => setTitle(e.target.value)} /></label>
     </div>
     <div className="pad"><h3>${list.length} frågor</h3><p className="mute small">Tryck på en fråga för att ändra den. Quiz-frågor kan bli rundor och syns i gängets Wrapped. Bara Wrapped blir ingen quizfråga. Privat ser bara den som svarar.</p></div>
     <ol className="qlist">
@@ -410,14 +460,14 @@ function Status({ view, send, onEdit, onQuestions }) {
   const [confirm, setConfirm] = useState(null);
   const st = view.meta.state;
   const done = view.roster.filter((p) => p.submitted).length;
-  const target = Math.max(view.meta.expected_players || 0, view.roster.length);
+  const target = view.roster.length;
   const missing = view.roster.length - done;
 
   return html`<div className="status">
     <section className=${'statecard card ' + st}>
       <p className="small">${st === 'open' ? 'Formuläret är öppet' : 'Formuläret är stängt'}</p>
       <h2 className="big">${done} av ${target}</h2>
-      <p>har skickat in${view.meta.expected_players ? '' : ''}</p>
+      <p>har skickat in</p>
       <div className="meter"><i style=${{ width: (target ? (done / target) * 100 : 0) + '%' }}></i></div>
     </section>
 
@@ -438,6 +488,12 @@ function Status({ view, send, onEdit, onQuestions }) {
         <span className="chip">${KIND[r.kind].label}</span><span className="rq">${r.question}</span>
         <button className="iconbtn" onClick=${() => send({ type: 'control', action: 'drop_round', round_id: r.id })} aria-label="Ta bort rundan">${Icon.x()}</button>
       </li>`)}</ol>
+    </section>`}
+
+    ${st === 'open' && html`<section className="pad">
+      <h3>Bjud in gänget</h3>
+      <p className="small">Skicka länken i gruppchatten. Alla med länken kan gå med.</p>
+      <${CopyLink} url=${location.origin + '/e/' + view.meta.id} />
     </section>`}
 
     <section className="pad">

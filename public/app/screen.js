@@ -4,8 +4,9 @@ import { html, useState, useEffect, useMemo, useRef, useRoom, Avatar, Icon, useN
 import { sound } from './sound.js';
 import { TIMING } from '../shared/server.js';
 import { Story } from './story.js';
+import { Gone } from './phone.js';
 
-function QR({ text }) {
+export function QR({ text }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!window.qrcode || !ref.current) return;
@@ -50,7 +51,7 @@ function SoundDirector({ view, on }) {
   return null;
 }
 
-export function ScreenApp({ connect, link }) {
+export function ScreenApp({ connect, link, onGone }) {
   const socket = useMemo(() => connect({ role: 'screen' }), [connect]);
   useEffect(() => () => socket.close(), [socket]);
   const { view, send, error } = useRoom(socket);
@@ -62,7 +63,7 @@ export function ScreenApp({ connect, link }) {
   };
   const soundBtn = html`<button className=${'s-sound' + (on ? '' : ' off')} onClick=${toggle} aria-pressed=${on}>${on ? Icon.soundOn() : Icon.soundOff()}<span>${on ? 'Ljud på' : 'Slå på ljud'}</span></button>`;
   if (!view) return html`<div className="scr center"><p>Ansluter...</p></div>`;
-  if (view.deleted || view.missing) return html`<div className="scr center"><h1 className="s-title">Eventet finns inte längre</h1></div>`;
+  if (view.deleted || view.missing) return html`<${Gone} tv=${true} onGone=${onGone} />`;
 
   const st = view.meta.state;
   let body;
@@ -86,7 +87,7 @@ export function ScreenApp({ connect, link }) {
 
 function Lobby({ view, link }) {
   const done = view.roster.filter((p) => p.submitted).length;
-  const target = Math.max(view.meta.expected_players || 0, view.roster.length);
+  const target = view.roster.length;
   return html`<div className="lobby">
     <div className="l-left">
       <${Deco} seed=${2} />
