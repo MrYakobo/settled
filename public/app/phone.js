@@ -518,9 +518,9 @@ function Status({ view, send, onEdit, onQuestions, onPresent }) {
   return html`<div className="status">
     <section className=${'statecard card ' + st}>
       <p className="small">${st === 'open' ? 'Formuläret är öppet' : 'Formuläret är stängt'}</p>
-      <h2 className="big">${done} av ${target}</h2>
-      <p>har skickat in</p>
-      <div className="meter"><i style=${{ width: (target ? (done / target) * 100 : 0) + '%' }}></i></div>
+      <h2 className="big">${done}</h2>
+      <p>har skickat in${missing > 0 ? html` · <b>${missing} svarar fortfarande</b>` : ''}</p>
+      <div className="st-people">${view.roster.map((p) => html`<span key=${p.id} className=${'st-p' + (p.submitted ? ' ok' : '')} title=${p.nickname + (p.submitted ? ' har skickat in' : ' svarar fortfarande')}><${Avatar} p=${p} size=${34} />${p.submitted && html`<i>${Icon.check(11)}</i>`}</span>`)}</div>
     </section>
 
     <div className="pad stack">

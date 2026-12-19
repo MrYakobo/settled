@@ -98,8 +98,8 @@ function Lobby({ view, link }) {
         : html`<p className="s-lead">Någon startar quizet från sin mobil.</p>`}
     </div>
     <div className="l-right">
-      <p className="s-big">${done}<span> av ${target}</span></p>
-      <p className="s-small">har skickat in</p>
+      <p className="s-big">${done}</p>
+      <p className="s-small">har skickat in${target - done > 0 ? ` · ${target - done} svarar fortfarande` : ''}</p>
       <div className="l-people">${view.roster.map((p) => html`<div key=${p.id} className=${'l-p' + (p.submitted ? ' ok' : '')}>
         <${Avatar} p=${p} size=${56} />${p.submitted && html`<span className="l-tick">${Icon.check(14)}</span>`}<span>${p.nickname}</span>
       </div>`)}</div>
